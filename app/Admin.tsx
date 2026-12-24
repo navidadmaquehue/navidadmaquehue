@@ -185,7 +185,7 @@ export default function Admin({
           </h2>
           <p>
             {cloud
-              ? "Ingresa con tu cuenta de administrador en Supabase para consultar los contactos y las direcciones."
+              ? "Ingresa con tu cuenta de administrador de Navidad Barrio Maquehue para consultar los contactos y las direcciones."
               : page === "setup"
                 ? "Crea una clave para la agenda de este equipo. No necesitas un usuario. Guarda la clave porque no hay recuperación automática."
                 : "Ingresa tu clave para consultar los contactos y las direcciones."}

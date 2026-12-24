@@ -184,7 +184,7 @@ export default function Page() {
       <p>
         {authMode === "signin"
           ? "Inicia sesión con tu cuenta de voluntario para tomar misiones y mantenerlas sincronizadas en tu celular."
-          : "Crea tu cuenta de voluntario para participar en La Ruta del Trineo."}
+          : "Crea tu cuenta de voluntario para participar en Navidad Barrio Maquehue."}
       </p>
       {authMode === "signup" && (
         <label>
@@ -260,7 +260,7 @@ export default function Page() {
             <Santa face />
           </div>
           <div>
-            <h1>La Ruta del Trineo</h1>
+            <h1>Navidad Barrio Maquehue</h1>
             <div className="city">
               <MapPin /> Padre Las Casas
             </div>
@@ -321,7 +321,7 @@ export default function Page() {
         onClick={(e) => {
           if (e.target === dialog.current) close();
         }}
-        aria-label={panel === "admin" ? "Administración" : "La Ruta del Trineo"}
+        aria-label={panel === "admin" ? "Administración" : "Navidad Barrio Maquehue"}
       >
         <div className="content">
           <button className="close" aria-label="Cerrar" onClick={close}>
