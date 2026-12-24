@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { num, sector, type Mission } from "./Map";
+import type { CardMessage } from "./Cards";
 export type AccountInfo = {
   email: string;
   role: "volunteer" | "admin";
@@ -46,6 +47,7 @@ export async function api(action: string, data: object = {}) {
     families: Family[];
     teams: Mission[];
     missions: Mission[];
+    cards?: CardMessage[];
   };
   if (!res.ok || body.error)
     throw new Error(body.error || "No se pudo conectar.");

@@ -20,6 +20,14 @@ export function initDB(filename: string) {
    tries INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0
  );
  CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, expiry INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS cards(
+   id TEXT PRIMARY KEY,
+   sender TEXT NOT NULL,
+   recipient TEXT NOT NULL,
+   message TEXT NOT NULL,
+   theme TEXT NOT NULL DEFAULT 'star',
+   stamp INTEGER NOT NULL
+ );
  `);
   return db;
 }

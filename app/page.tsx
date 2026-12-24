@@ -5,6 +5,7 @@ import {
   Volume2,
   VolumeX,
   LockKeyhole,
+  Mail,
   MapPin,
   Star,
   X,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import MapBoard, { type Mission, num, sector } from "./Map";
 import Admin, { api, type AccountInfo } from "./Admin";
+import Cards from "./Cards";
 import { House, Santa } from "./art";
 import { createClient } from "../lib/supabase/client";
 export default function Page() {
@@ -29,7 +31,8 @@ export default function Page() {
     [busy, wait] = useState(false),
     [error, err] = useState(""),
     [toast, msg] = useState(""),
-    [ready, ok] = useState(false);
+    [ready, ok] = useState(false),
+    [cardCount, setCardCount] = useState(0);
   const ding = useRef<HTMLAudioElement>(null),
     counter = useRef(0),
     dialog = useRef<HTMLDialogElement>(null);
@@ -289,6 +292,15 @@ export default function Page() {
             {on ? <Volume2 /> : <VolumeX />}
           </button>
           <button
+            aria-label="Tarjetas de Navidad"
+            title="Tarjetas de Navidad en vivo"
+            disabled={!!fly}
+            onClick={() => show("cards")}
+          >
+            <Mail />
+            <span>{cardCount > 0 ? `Tarjetas (${cardCount})` : "Tarjetas"}</span>
+          </button>
+          <button
             aria-label="Administración"
             title="Administración"
             disabled={!!fly}
@@ -328,6 +340,14 @@ export default function Page() {
             <X />
           </button>
           {panel === "admin" && <Admin close={close} refresh={refresh} />}
+          {panel === "cards" && (
+            <Cards
+              defaultSender={team || account?.teamName || ""}
+              isAdmin={account?.role === "admin"}
+              onSenderChange={(n) => name(n)}
+              onCountChange={setCardCount}
+            />
+          )}
           {panel === "home" && (
             <>
               <div className="eyebrow">

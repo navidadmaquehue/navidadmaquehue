@@ -871,3 +871,114 @@ small {
     animation: none;
   }
 }
+
+/* Muro y chat de Tarjetas de Navidad en vivo */
+textarea {
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+  padding: 12px;
+  font-size: 15px;
+  font-family: inherit;
+  border-radius: 10px;
+  border: 1px solid #7796b7;
+  background: #081e38;
+  color: white;
+  resize: vertical;
+  min-height: 78px;
+}
+textarea::placeholder {
+  color: #a6bdd3;
+}
+.people-box {
+  margin: 14px 0 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #081e38;
+  border: 1px solid var(--line);
+}
+.people-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.people-title svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.people-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 999px;
+  background: #143659;
+  border: 1px solid var(--line);
+  color: #e2f1ff;
+}
+.chip.active {
+  background: #ffdc89;
+  color: #35250f;
+  border-color: #ffdc89;
+}
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.theme-picker button {
+  min-height: 36px;
+  padding: 4px 6px;
+  font-size: 13px;
+  border-radius: 10px;
+  background: #081e38;
+  border: 1px solid var(--line);
+}
+.theme-picker button[aria-pressed="true"] {
+  background: #ffdc89;
+  color: #35250f;
+  border-color: #ffdc89;
+}
+.xmas-card {
+  border: 1px solid #ffdc8945;
+  background: linear-gradient(160deg, #163b60, #0f2c4a);
+}
+.xmas-msg {
+  font-size: 16px;
+  line-height: 1.45;
+  color: #ffffff;
+  margin: 10px 0 12px;
+}
+.card-time {
+  font-size: 12px;
+  color: #9ec0df;
+}
+.card-foot {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.card-sender {
+  color: var(--gold);
+  font-size: 14px;
+}
+.card-foot-btns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-foot-btns a.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  font-size: 13px;
+}

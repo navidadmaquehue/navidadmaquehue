@@ -58,6 +58,37 @@ export async function handle(req: Request, db: DatabaseSync) {
         owner,
       ).all(),
     });
+  const cardList = () =>
+    reply({
+      cards: sql(
+        "SELECT id, sender, recipient, message, theme, stamp FROM cards ORDER BY stamp DESC LIMIT 100",
+      ).all(),
+    });
+  if (act === "cards") return cardList();
+  if (act === "send-card") {
+    const sender = str("sender");
+    const recipient = str("recipient") || "Todo Barrio Maquehue";
+    const message = str("message");
+    const theme = ["star", "tree", "gift", "sleigh"].includes(str("theme"))
+      ? str("theme")
+      : "star";
+    if (!sender || sender.length > 50)
+      return fail("Escribe tu nombre o el de tu familia (máx. 50 caracteres).");
+    if (recipient.length > 50)
+      return fail("El destinatario debe tener máximo 50 caracteres.");
+    if (!message || message.length > 280)
+      return fail("Escribe un mensaje navideño (máx. 280 caracteres).");
+    sql(
+      "INSERT INTO cards (id, sender, recipient, message, theme, stamp) VALUES (?,?,?,?,?,?)",
+      randomUUID(),
+      sender,
+      recipient,
+      message,
+      theme,
+      now,
+    ).run();
+    return cardList();
+  }
   if (act === "list") return state();
   if (act === "take" || act === "release" || act === "deliver") {
     if (!valid) return fail("Selecciona una casita.");
@@ -153,6 +184,12 @@ export async function handle(req: Request, db: DatabaseSync) {
   if (act === "lock") {
     sql("DELETE FROM sessions WHERE token=?", token).run();
     return reply({ ok: true });
+  }
+  if (act === "delete-card") {
+    const id = str("id");
+    if (!id) return fail("Tarjeta no encontrada.");
+    sql("DELETE FROM cards WHERE id=?", id).run();
+    return cardList();
   }
   if (act === "save" || act === "remove" || act === "reset") {
     if (!valid) return fail("Selecciona una casita.");

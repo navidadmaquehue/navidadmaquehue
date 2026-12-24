@@ -30,6 +30,15 @@ type FamilyRow = {
   version: string;
 };
 
+type CardRow = {
+  id: string;
+  sender: string;
+  recipient: string;
+  message: string;
+  theme: "star" | "tree" | "gift" | "sleigh";
+  stamp: number;
+};
+
 export async function handleSupabase(req: Request) {
   const host = req.headers.get("host") || "";
   const origin = req.headers.get("origin");
@@ -112,6 +121,51 @@ export async function handleSupabase(req: Request) {
         : null,
     });
   };
+
+  const listCards = async () => {
+    const { data, error } = await supabase
+      .from("cards")
+      .select("id, sender, recipient, message, theme, stamp")
+      .order("stamp", { ascending: false })
+      .limit(100);
+    if (error) return fail("No se pudieron cargar las tarjetas navideñas.", 500);
+    return reply({
+      mode: "supabase",
+      cards: ((data || []) as CardRow[]).map((c) => ({
+        ...c,
+        stamp: Number(c.stamp),
+      })),
+    });
+  };
+
+  // -------------------- TARJETAS Y CHAT NAVIDEÑO EN VIVO --------------------
+  if (act === "cards") return listCards();
+
+  if (act === "send-card") {
+    const sender = str("sender");
+    const recipient = str("recipient") || "Todo Barrio Maquehue";
+    const message = str("message");
+    const theme = ["star", "tree", "gift", "sleigh"].includes(str("theme"))
+      ? str("theme")
+      : "star";
+
+    if (!sender || sender.length > 50)
+      return fail("Escribe tu nombre o el de tu familia (máx. 50 caracteres).");
+    if (recipient.length > 50)
+      return fail("El destinatario debe tener máximo 50 caracteres.");
+    if (!message || message.length > 280)
+      return fail("Escribe un mensaje navideño (máx. 280 caracteres).");
+
+    const { error } = await supabase.from("cards").insert({
+      sender,
+      recipient,
+      message,
+      theme,
+      stamp: now,
+    });
+    if (error) return fail("No se pudo enviar la tarjeta. Intenta de nuevo.", 500);
+    return listCards();
+  }
 
   // -------------------- MAPA PÚBLICO --------------------
   if (act === "list") return listState();
@@ -262,6 +316,14 @@ export async function handleSupabase(req: Request) {
   const adminAccount = await getCurrentAccount();
   if (!adminAccount || adminAccount.role !== "admin") {
     return fail("Vuelve a ingresar con una cuenta de administración.", 401);
+  }
+
+  if (act === "delete-card") {
+    const id = str("id");
+    if (!id) return fail("Tarjeta no encontrada.");
+    const { error } = await supabase.from("cards").delete().eq("id", id);
+    if (error) return fail("No se pudo eliminar la tarjeta.", 500);
+    return listCards();
   }
 
   if (act === "save" || act === "remove" || act === "reset") {

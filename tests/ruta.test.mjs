@@ -134,3 +134,23 @@ test("La base persiste al reiniciar y las sesiones vencen", async (t) => {
     family.name,
   );
 });
+test("Las tarjetas navideñas en vivo se envían, listan y solo Admin puede borrarlas", async (t) => {
+  const call = memory(t);
+  assert.deepEqual((await call("cards")).cards, []);
+  await call("send-card", { sender: "", message: "Hola" }, 400);
+  await call("send-card", { sender: "Familia Prueba", message: "" }, 400);
+  const res = await call("send-card", {
+    sender: "Familia Prueba",
+    recipient: "Todo Barrio Maquehue",
+    message: "¡Feliz Navidad vecinos!",
+    theme: "tree",
+  });
+  assert.equal(res.cards.length, 1);
+  assert.equal(res.cards[0].sender, "Familia Prueba");
+  assert.equal(res.cards[0].theme, "tree");
+  const cardId = res.cards[0].id;
+  await call("delete-card", { id: cardId }, 401);
+  const { session: token } = await call("setup", { password: randomUUID() });
+  const after = await call("delete-card", { id: cardId, token });
+  assert.deepEqual(after.cards, []);
+});
