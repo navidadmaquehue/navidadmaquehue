@@ -32,21 +32,6 @@ const THEMES: { id: CardMessage["theme"]; icon: string; label: string }[] = [
 
 const ALL_LABEL = "Todo Barrio Maquehue";
 
-const BLESSING_PRESETS = [
-  {
-    label: "🙏 Bendición y Año Nuevo",
-    text: "¡Feliz Navidad! Que Dios bendiga grandemente a su familia con mucha felicidad, salud, paz y un Nuevo Año lleno de bendiciones.",
-  },
-  {
-    label: "🎄 Luz y Alegría",
-    text: "Les enviamos un abrazo navideño lleno de cariño. Que la luz de esta Navidad ilumine su hogar y el nuevo año llegue colmado de alegrías.",
-  },
-  {
-    label: "❤️ Amor en Familia",
-    text: "Deseamos de todo corazón mucha felicidad, unión familiar y un próspero Año Nuevo lleno de paz y bendiciones para ustedes.",
-  },
-];
-
 function formatStamp(stamp: number) {
   try {
     return new Date(stamp).toLocaleString("es-CL", {
@@ -279,25 +264,13 @@ export default function Cards({
 
         <label>
           Mensaje de bendición y Año Nuevo
-          <div className="people-chips" style={{ marginTop: 8 }}>
-            {BLESSING_PRESETS.map((p) => (
-              <button
-                type="button"
-                key={p.label}
-                className="chip"
-                onClick={() => setMessage(p.text)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
           <textarea
             ref={msgInputRef}
             required
             rows={3}
             maxLength={280}
             value={message}
-            placeholder="¡Feliz Navidad! Que Dios bendiga a su familia con mucha felicidad y un Nuevo Año lleno de bendiciones..."
+            placeholder="Escribe aquí tu mensaje..."
             onChange={(e) => setMessage(e.target.value)}
           />
         </label>
