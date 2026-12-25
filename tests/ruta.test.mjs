@@ -149,6 +149,9 @@ test("Las tarjetas navideñas en vivo se envían, listan y solo Admin puede borr
   assert.equal(res.cards[0].sender, "Familia Prueba");
   assert.equal(res.cards[0].theme, "tree");
   const cardId = res.cards[0].id;
+  const moved = await call("move-card", { id: cardId, pos_x: 520, pos_y: 210 });
+  assert.equal(moved.cards[0].pos_x, 520);
+  assert.equal(moved.cards[0].pos_y, 210);
   await call("delete-card", { id: cardId }, 401);
   const { session: token } = await call("setup", { password: randomUUID() });
   const after = await call("delete-card", { id: cardId, token });

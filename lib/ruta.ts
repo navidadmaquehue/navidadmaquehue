@@ -61,7 +61,7 @@ export async function handle(req: Request, db: DatabaseSync) {
   const cardList = () =>
     reply({
       cards: sql(
-        "SELECT id, sender, recipient, message, theme, stamp FROM cards ORDER BY stamp DESC LIMIT 100",
+        "SELECT id, sender, recipient, message, theme, stamp, pos_x, pos_y FROM cards ORDER BY stamp DESC LIMIT 100",
       ).all(),
     });
   if (act === "cards") return cardList();
@@ -72,21 +72,48 @@ export async function handle(req: Request, db: DatabaseSync) {
     const theme = ["star", "tree", "gift", "sleigh"].includes(str("theme"))
       ? str("theme")
       : "star";
+    const px = Number.isInteger(Number(b.pos_x)) && Number(b.pos_x) >= 340 && Number(b.pos_x) <= 860 ? Number(b.pos_x) : null;
+    const py = Number.isInteger(Number(b.pos_y)) && Number(b.pos_y) >= 20 && Number(b.pos_y) <= 430 ? Number(b.pos_y) : null;
     if (!sender || sender.length > 50)
       return fail("Escribe tu nombre o el de tu familia (máx. 50 caracteres).");
     if (recipient.length > 50)
       return fail("El destinatario debe tener máximo 50 caracteres.");
     if (!message || message.length > 280)
       return fail("Escribe un mensaje navideño (máx. 280 caracteres).");
-    sql(
-      "INSERT INTO cards (id, sender, recipient, message, theme, stamp) VALUES (?,?,?,?,?,?)",
-      randomUUID(),
-      sender,
-      recipient,
-      message,
-      theme,
-      now,
-    ).run();
+    if (px !== null && py !== null) {
+      sql(
+        "INSERT INTO cards (id, sender, recipient, message, theme, stamp, pos_x, pos_y) VALUES (?,?,?,?,?,?,?,?)",
+        randomUUID(),
+        sender,
+        recipient,
+        message,
+        theme,
+        now,
+        px,
+        py,
+      ).run();
+    } else {
+      sql(
+        "INSERT INTO cards (id, sender, recipient, message, theme, stamp) VALUES (?,?,?,?,?,?)",
+        randomUUID(),
+        sender,
+        recipient,
+        message,
+        theme,
+        now,
+      ).run();
+    }
+    return cardList();
+  }
+  if (act === "move-card") {
+    const id = str("id");
+    const px = Math.round(Number(b.pos_x));
+    const py = Math.round(Number(b.pos_y));
+    if (!id) return fail("Tarjeta no encontrada.");
+    if (!Number.isFinite(px) || !Number.isFinite(py) || px < 340 || px > 860 || py < 20 || py > 430)
+      return fail("Elige una ubicación dentro del mapa de Padre Las Casas.");
+    const changed = sql("UPDATE cards SET pos_x=?, pos_y=? WHERE id=?", px, py, id).run();
+    if (!changed.changes) return fail("No se encontró esa casita.", 404);
     return cardList();
   }
   if (act === "list") return state();

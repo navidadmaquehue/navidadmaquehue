@@ -26,9 +26,17 @@ export function initDB(filename: string) {
    recipient TEXT NOT NULL,
    message TEXT NOT NULL,
    theme TEXT NOT NULL DEFAULT 'star',
-   stamp INTEGER NOT NULL
+   stamp INTEGER NOT NULL,
+   pos_x INTEGER,
+   pos_y INTEGER
  );
  `);
+  try {
+    db.exec("ALTER TABLE cards ADD COLUMN pos_x INTEGER;");
+  } catch {}
+  try {
+    db.exec("ALTER TABLE cards ADD COLUMN pos_y INTEGER;");
+  } catch {}
   return db;
 }
 

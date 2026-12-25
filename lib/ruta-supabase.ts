@@ -37,6 +37,8 @@ type CardRow = {
   message: string;
   theme: "star" | "tree" | "gift" | "sleigh";
   stamp: number;
+  pos_x?: number | null;
+  pos_y?: number | null;
 };
 
 export async function handleSupabase(req: Request) {
@@ -127,11 +129,21 @@ export async function handleSupabase(req: Request) {
   };
 
   const listCards = async () => {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("cards")
-      .select("id, sender, recipient, message, theme, stamp")
+      .select("id, sender, recipient, message, theme, stamp, pos_x, pos_y")
       .order("stamp", { ascending: false })
       .limit(100);
+    // Respaldo automático si aún no se ha ejecutado 003_card_position.sql en Supabase
+    if (error && /pos_x|pos_y|column/i.test(error.message || "")) {
+      const fallback = await supabase
+        .from("cards")
+        .select("id, sender, recipient, message, theme, stamp")
+        .order("stamp", { ascending: false })
+        .limit(100);
+      data = fallback.data as typeof data;
+      error = fallback.error;
+    }
     if (error)
       return fail(
         `No se pudieron cargar las tarjetas navideñas (${error.message || "error de conexión"}).`,
@@ -142,6 +154,8 @@ export async function handleSupabase(req: Request) {
       cards: ((data || []) as CardRow[]).map((c) => ({
         ...c,
         stamp: Number(c.stamp),
+        pos_x: c.pos_x ?? null,
+        pos_y: c.pos_y ?? null,
       })),
     });
   };
@@ -174,6 +188,33 @@ export async function handleSupabase(req: Request) {
     if (error)
       return fail(
         `No se pudo enviar la tarjeta (${error.message || "intenta de nuevo"}).`,
+        500,
+      );
+    return listCards();
+  }
+
+  if (act === "move-card") {
+    const id = str("id");
+    const px = Math.round(Number(b.pos_x));
+    const py = Math.round(Number(b.pos_y));
+    if (!id) return fail("Tarjeta no encontrada.");
+    if (
+      !Number.isFinite(px) ||
+      !Number.isFinite(py) ||
+      px < 340 ||
+      px > 860 ||
+      py < 20 ||
+      py > 430
+    ) {
+      return fail("Elige una ubicación dentro del mapa de Padre Las Casas.");
+    }
+    const { error } = await supabase
+      .from("cards")
+      .update({ pos_x: px, pos_y: py })
+      .eq("id", id);
+    if (error)
+      return fail(
+        `No se pudo mover la casita (${error.message || "ejecuta 003_card_position.sql en Supabase"}).`,
         500,
       );
     return listCards();

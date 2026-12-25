@@ -120,6 +120,9 @@ export default function MapBoard({
   cards = [],
   open,
   openCard,
+  placingCard,
+  onPlaceCard,
+  onCancelPlace,
   fly,
   focus,
 }: {
@@ -127,6 +130,9 @@ export default function MapBoard({
   cards?: CardMessage[];
   open: (n: number) => void;
   openCard?: (c: CardMessage) => void;
+  placingCard?: CardMessage | null;
+  onPlaceCard?: (coords: [number, number]) => void;
+  onCancelPlace?: () => void;
   fly: number;
   focus: number;
 }) {
@@ -241,22 +247,51 @@ export default function MapBoard({
     " " +
     fy;
   return (
-    <main ref={root} className={"stage " + (streets ? "streets" : "")}>
+    <main
+      ref={root}
+      className={
+        "stage " + (streets ? "streets " : "") + (placingCard ? "placing" : "")
+      }
+    >
       <div
         className="surface"
         onWheel={(e) => change(e.deltaY > 0 ? 0.88 : 1.12)}
         onPointerDown={(e) => {
           if ((e.target as Element).closest("button")) return;
-          drag.current = [e.clientX, e.clientY, ...pos];
+          drag.current = [e.clientX, e.clientY, ...pos, 0];
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
           if (!drag.current.length) return;
           const [u, v, p, q] = drag.current;
+          if (Math.hypot(e.clientX - u, e.clientY - v) > 6) {
+            drag.current[4] = 1;
+          }
           setPos([
             Math.max(365, Math.min(838, p - (e.clientX - u) / unit)),
             Math.max(30, Math.min(410, q - (e.clientY - v) / unit)),
           ]);
+        }}
+        onPointerUp={(e) => {
+          const moved = drag.current[4];
+          drag.current = [];
+          if (placingCard && !moved && onPlaceCard && root.current) {
+            const rect = root.current.getBoundingClientRect();
+            const cx = e.clientX - rect.left;
+            const cy = e.clientY - rect.top;
+            const mx = Math.max(
+              345,
+              Math.min(855, Math.round((cx - W / 2) / unit + pos[0])),
+            );
+            const my = Math.max(
+              25,
+              Math.min(
+                425,
+                Math.round((cy - H / 2 + (small ? 7 : 15)) / unit + pos[1]),
+              ),
+            );
+            onPlaceCard([mx, my]);
+          }
         }}
         onLostPointerCapture={() => (drag.current = [])}
       >
@@ -266,7 +301,10 @@ export default function MapBoard({
           .slice()
           .reverse()
           .map((c, idx) => {
-            const pt = getBlessingSpot(idx);
+            const pt: [number, number] =
+              typeof c.pos_x === "number" && typeof c.pos_y === "number"
+                ? [c.pos_x, c.pos_y]
+                : getBlessingSpot(idx);
             const shortName =
               c.sender.length > 14 ? c.sender.slice(0, 13) + "…" : c.sender;
             return (
@@ -276,7 +314,9 @@ export default function MapBoard({
                 className="mark lit blessing-mark"
                 aria-label={"Casita de bendición de " + c.sender}
                 title={c.sender + ": " + c.message}
-                onClick={() => openCard?.(c)}
+                onClick={() => {
+                  if (!placingCard) openCard?.(c);
+                }}
               >
                 <House n={(idx % 27) + 1} lit taken={false} />
                 <b>✦ {shortName}</b>
@@ -297,7 +337,10 @@ export default function MapBoard({
           .slice()
           .reverse()
           .map((c, idx) => {
-            const pt = getBlessingSpot(idx);
+            const pt: [number, number] =
+              typeof c.pos_x === "number" && typeof c.pos_y === "number"
+                ? [c.pos_x, c.pos_y]
+                : getBlessingSpot(idx);
             const shortName =
               c.sender.length > 14 ? c.sender.slice(0, 13) + "…" : c.sender;
             return (
@@ -307,7 +350,9 @@ export default function MapBoard({
                 className="mark lit blessing-mark"
                 aria-label={"Casita de bendición de " + c.sender}
                 title={c.sender + ": " + c.message}
-                onClick={() => openCard?.(c)}
+                onClick={() => {
+                  if (!placingCard) openCard?.(c);
+                }}
               >
                 <House n={(idx % 27) + 1} lit taken={false} />
                 <b>✦ {shortName}</b>
@@ -395,7 +440,10 @@ export default function MapBoard({
           .slice()
           .reverse()
           .map((c, idx) => {
-            const pt = getBlessingSpot(idx);
+            const pt: [number, number] =
+              typeof c.pos_x === "number" && typeof c.pos_y === "number"
+                ? [c.pos_x, c.pos_y]
+                : getBlessingSpot(idx);
             const shortName =
               c.sender.length > 14 ? c.sender.slice(0, 13) + "…" : c.sender;
             return (
@@ -405,7 +453,9 @@ export default function MapBoard({
                 className="mark lit blessing-mark"
                 aria-label={"Casita de bendición de " + c.sender}
                 title={c.sender + ": " + c.message}
-                onClick={() => openCard?.(c)}
+                onClick={() => {
+                  if (!placingCard) openCard?.(c);
+                }}
               >
                 <House n={(idx % 27) + 1} lit taken={false} />
                 <b>✦ {shortName}</b>
@@ -495,6 +545,17 @@ export default function MapBoard({
           </button>
         ))}
       </nav>
+      {placingCard && (
+        <div className="place-banner" role="status">
+          <span>
+            📍 Toca el lugar del mapa donde quieres ubicar la casita de{" "}
+            <strong>{placingCard.sender}</strong>
+          </span>
+          <button type="button" className="danger" onClick={onCancelPlace}>
+            Cancelar
+          </button>
+        </div>
+      )}
       {error && (
         <div className="maperror">
           No se cargaron todas las calles.{" "}

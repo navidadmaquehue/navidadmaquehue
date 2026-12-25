@@ -19,6 +19,8 @@ export type CardMessage = {
   message: string;
   theme: "star" | "tree" | "gift" | "sleigh";
   stamp: number;
+  pos_x?: number | null;
+  pos_y?: number | null;
 };
 
 const THEMES: { id: CardMessage["theme"]; icon: string; label: string }[] = [
@@ -65,6 +67,7 @@ export default function Cards({
   onSenderChange,
   onCardsUpdated,
   onCardSent,
+  onMoveCard,
 }: {
   defaultSender: string;
   initialRecipient?: string;
@@ -72,6 +75,7 @@ export default function Cards({
   onSenderChange: (name: string) => void;
   onCardsUpdated: (cards: CardMessage[]) => void;
   onCardSent?: () => void;
+  onMoveCard?: (c: CardMessage) => void;
 }) {
   const [cards, setCards] = useState<CardMessage[]>([]),
     [sender, setSender] = useState(defaultSender),
@@ -343,6 +347,14 @@ export default function Cards({
               <div className="row card-foot">
                 <strong className="card-sender">— {c.sender}</strong>
                 <div className="card-foot-btns">
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => onMoveCard?.(c)}
+                    title={"Mover la casita de " + c.sender + " en el mapa"}
+                  >
+                    📍 Ubicar
+                  </button>
                   <button
                     type="button"
                     className="quiet"

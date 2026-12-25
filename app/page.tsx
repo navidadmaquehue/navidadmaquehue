@@ -15,6 +15,7 @@ import {
 import MapBoard, { type Mission, num, sector } from "./Map";
 import Admin, { api, type AccountInfo } from "./Admin";
 import Cards, { type CardMessage } from "./Cards";
+import LiveChat from "./LiveChat";
 import { House, Santa } from "./art";
 import { createClient } from "../lib/supabase/client";
 export default function Page() {
@@ -34,6 +35,7 @@ export default function Page() {
     [ready, ok] = useState(false),
     [cards, setCards] = useState<CardMessage[]>([]),
     [selectedCard, setSelectedCard] = useState<CardMessage | null>(null),
+    [placingCard, setPlacingCard] = useState<CardMessage | null>(null),
     [replyRecipient, setReplyRecipient] = useState("");
   const ding = useRef<HTMLAudioElement>(null),
     counter = useRef(0),
@@ -117,7 +119,27 @@ export default function Page() {
         }
       };
       document.addEventListener("visibilitychange", onVis);
-      return () => {
+      function startMovingCard(c: CardMessage) {
+    close();
+    setPlacingCard(c);
+  }
+  async function handlePlaceCard([pos_x, pos_y]: [number, number]) {
+    if (!placingCard) return;
+    const target = placingCard;
+    setPlacingCard(null);
+    try {
+      const r = await api("move-card", { id: target.id, pos_x, pos_y });
+      setCards(r.cards || []);
+      if (on && ding.current) {
+        ding.current.currentTime = 0;
+        ding.current.play().catch(() => {});
+      }
+      msg("📍 ¡Ubicaste la casita de " + target.sender + " en el mapa!");
+    } catch (e) {
+      msg(e instanceof Error ? e.message : "No se pudo mover la casita.");
+    }
+  }
+  return () => {
         document.removeEventListener("visibilitychange", onVis);
         sb.removeChannel(channel);
       };
@@ -128,7 +150,27 @@ export default function Page() {
         refreshCards();
       }
     }, 7000);
-    return () => clearInterval(t);
+    function startMovingCard(c: CardMessage) {
+    close();
+    setPlacingCard(c);
+  }
+  async function handlePlaceCard([pos_x, pos_y]: [number, number]) {
+    if (!placingCard) return;
+    const target = placingCard;
+    setPlacingCard(null);
+    try {
+      const r = await api("move-card", { id: target.id, pos_x, pos_y });
+      setCards(r.cards || []);
+      if (on && ding.current) {
+        ding.current.currentTime = 0;
+        ding.current.play().catch(() => {});
+      }
+      msg("📍 ¡Ubicaste la casita de " + target.sender + " en el mapa!");
+    } catch (e) {
+      msg(e instanceof Error ? e.message : "No se pudo mover la casita.");
+    }
+  }
+  return () => clearInterval(t);
   }, []);
   useEffect(() => {
     if (panel) {
@@ -139,7 +181,27 @@ export default function Page() {
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => msg(""), 3700);
-    return () => clearTimeout(id);
+    function startMovingCard(c: CardMessage) {
+    close();
+    setPlacingCard(c);
+  }
+  async function handlePlaceCard([pos_x, pos_y]: [number, number]) {
+    if (!placingCard) return;
+    const target = placingCard;
+    setPlacingCard(null);
+    try {
+      const r = await api("move-card", { id: target.id, pos_x, pos_y });
+      setCards(r.cards || []);
+      if (on && ding.current) {
+        ding.current.currentTime = 0;
+        ding.current.play().catch(() => {});
+      }
+      msg("📍 ¡Ubicaste la casita de " + target.sender + " en el mapa!");
+    } catch (e) {
+      msg(e instanceof Error ? e.message : "No se pudo mover la casita.");
+    }
+  }
+  return () => clearTimeout(id);
   }, [toast]);
   async function act(action: string) {
     wait(true);
@@ -279,6 +341,26 @@ export default function Page() {
       />
     </label>
   );
+  function startMovingCard(c: CardMessage) {
+    close();
+    setPlacingCard(c);
+  }
+  async function handlePlaceCard([pos_x, pos_y]: [number, number]) {
+    if (!placingCard) return;
+    const target = placingCard;
+    setPlacingCard(null);
+    try {
+      const r = await api("move-card", { id: target.id, pos_x, pos_y });
+      setCards(r.cards || []);
+      if (on && ding.current) {
+        ding.current.currentTime = 0;
+        ding.current.play().catch(() => {});
+      }
+      msg("📍 ¡Ubicaste la casita de " + target.sender + " en el mapa!");
+    } catch (e) {
+      msg(e instanceof Error ? e.message : "No se pudo mover la casita.");
+    }
+  }
   return (
     <>
       <header>
@@ -355,8 +437,53 @@ export default function Page() {
           setSelectedCard(c);
           show("card-view");
         }}
+        placingCard={placingCard}
+        onPlaceCard={handlePlaceCard}
+        onCancelPlace={() => setPlacingCard(null)}
         fly={fly}
         focus={0}
+      />
+      <aside className="goal-meter" aria-label="Meta de 10.000 personas">
+        <div className="meter-eyebrow">🎄 Meta Navidad</div>
+        <div className="meter-value">
+          <strong>{cards.length.toLocaleString("es-CL")}</strong>
+          <span>/ 10.000</span>
+        </div>
+        <div className="meter-label">personas sumadas</div>
+        <div className="meter-bar" role="progressbar" aria-valuenow={cards.length} aria-valuemax={10000}>
+          <span
+            style={{
+              width: Math.min(100, Math.max(cards.length > 0 ? 4 : 0, (cards.length / 10000) * 100)) + "%",
+            }}
+          />
+        </div>
+        <button
+          type="button"
+          className="primary meter-btn"
+          onClick={() => {
+            setReplyRecipient("");
+            show("cards");
+          }}
+        >
+          + Sumarme
+        </button>
+      </aside>
+      <LiveChat
+        cards={cards}
+        defaultSender={team || account?.teamName || ""}
+        onSenderChange={(n) => name(n)}
+        onCardsUpdated={(list) => setCards(list)}
+        onCardSent={() => {
+          if (on && ding.current) {
+            ding.current.currentTime = 0;
+            ding.current.play().catch(() => {});
+          }
+        }}
+        onOpenFullWall={() => {
+          setReplyRecipient("");
+          show("cards");
+        }}
+        onMoveCard={startMovingCard}
       />
       <audio preload="auto" ref={ding} src="/campana.wav" />
       {(toast || (!panel && error)) && (
@@ -390,6 +517,7 @@ export default function Page() {
                   ding.current.play().catch(() => {});
                 }
               }}
+              onMoveCard={startMovingCard}
             />
           )}
           {panel === "card-view" && selectedCard && (
@@ -415,6 +543,12 @@ export default function Page() {
                 }}
               >
                 <Mail /> Enviar una bendición a {selectedCard.sender}
+              </button>
+              <button
+                className="wide"
+                onClick={() => startMovingCard(selectedCard)}
+              >
+                📍 Mover esta casita en el mapa
               </button>
               <button className="quiet wide" onClick={close}>
                 Volver al mapa
