@@ -30,6 +30,21 @@ const THEMES: { id: CardMessage["theme"]; icon: string; label: string }[] = [
 
 const ALL_LABEL = "Todo Barrio Maquehue";
 
+const BLESSING_PRESETS = [
+  {
+    label: "🙏 Bendición y Año Nuevo",
+    text: "¡Feliz Navidad! Que Dios bendiga grandemente a su familia con mucha felicidad, salud, paz y un Nuevo Año lleno de bendiciones.",
+  },
+  {
+    label: "🎄 Luz y Alegría",
+    text: "Les enviamos un abrazo navideño lleno de cariño. Que la luz de esta Navidad ilumine su hogar y el nuevo año llegue colmado de alegrías.",
+  },
+  {
+    label: "❤️ Amor en Familia",
+    text: "Deseamos de todo corazón mucha felicidad, unión familiar y un próspero Año Nuevo lleno de paz y bendiciones para ustedes.",
+  },
+];
+
 function formatStamp(stamp: number) {
   try {
     return new Date(stamp).toLocaleString("es-CL", {
@@ -45,18 +60,22 @@ function formatStamp(stamp: number) {
 
 export default function Cards({
   defaultSender,
+  initialRecipient,
   isAdmin,
   onSenderChange,
-  onCountChange,
+  onCardsUpdated,
+  onCardSent,
 }: {
   defaultSender: string;
+  initialRecipient?: string;
   isAdmin: boolean;
   onSenderChange: (name: string) => void;
-  onCountChange: (count: number) => void;
+  onCardsUpdated: (cards: CardMessage[]) => void;
+  onCardSent?: () => void;
 }) {
   const [cards, setCards] = useState<CardMessage[]>([]),
     [sender, setSender] = useState(defaultSender),
-    [recipient, setRecipient] = useState(ALL_LABEL),
+    [recipient, setRecipient] = useState(initialRecipient || ALL_LABEL),
     [message, setMessage] = useState(""),
     [theme, setTheme] = useState<CardMessage["theme"]>("star"),
     [loading, setLoading] = useState(true),
@@ -65,12 +84,16 @@ export default function Cards({
     [sentNotice, setSentNotice] = useState("");
   const msgInputRef = useRef<HTMLTextAreaElement>(null);
 
+  useEffect(() => {
+    if (initialRecipient) setRecipient(initialRecipient);
+  }, [initialRecipient]);
+
   async function loadCards() {
     try {
       const r = await api("cards");
       const list = r.cards || [];
       setCards(list);
-      onCountChange(list.length);
+      onCardsUpdated(list);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudieron cargar las tarjetas.");
@@ -130,12 +153,13 @@ export default function Cards({
       });
       const list = r.cards || [];
       setCards(list);
-      onCountChange(list.length);
+      onCardsUpdated(list);
+      onCardSent?.();
       onSenderChange(cleanSender);
       localStorage.rutaName = cleanSender;
       setMessage("");
-      setSentNotice("¡Tu tarjeta de Navidad ya aparece en vivo!");
-      setTimeout(() => setSentNotice(""), 3000);
+      setSentNotice("¡Tu casita de bendición ya brilla en el mapa de Maquehue!");
+      setTimeout(() => setSentNotice(""), 3500);
     } catch (ex) {
       setError(ex instanceof Error ? ex.message : "No se pudo enviar la tarjeta.");
     } finally {
@@ -151,7 +175,7 @@ export default function Cards({
       const r = await api("delete-card", { id });
       const list = r.cards || [];
       setCards(list);
-      onCountChange(list.length);
+      onCardsUpdated(list);
     } catch (ex) {
       setError(ex instanceof Error ? ex.message : "No se pudo eliminar la tarjeta.");
     } finally {
@@ -250,14 +274,26 @@ export default function Cards({
         </div>
 
         <label>
-          Mensaje de Navidad
+          Mensaje de bendición y Año Nuevo
+          <div className="people-chips" style={{ marginTop: 8 }}>
+            {BLESSING_PRESETS.map((p) => (
+              <button
+                type="button"
+                key={p.label}
+                className="chip"
+                onClick={() => setMessage(p.text)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           <textarea
             ref={msgInputRef}
             required
             rows={3}
             maxLength={280}
             value={message}
-            placeholder="¡Feliz Navidad! Que la luz y la paz iluminen su hogar..."
+            placeholder="¡Feliz Navidad! Que Dios bendiga a su familia con mucha felicidad y un Nuevo Año lleno de bendiciones..."
             onChange={(e) => setMessage(e.target.value)}
           />
         </label>
@@ -266,7 +302,7 @@ export default function Cards({
           className="primary wide"
           disabled={busy || !sender.trim() || !message.trim()}
         >
-          <Send /> Enviar tarjeta en vivo
+          <Send /> Encender casita y enviar bendición
         </button>
 
         {sentNotice && (

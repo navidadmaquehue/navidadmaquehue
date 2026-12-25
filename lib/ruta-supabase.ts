@@ -97,7 +97,11 @@ export async function handleSupabase(req: Request) {
       .select("house, lit, stamp, owner_id")
       .order("stamp", { ascending: true });
 
-    if (error) return fail("No se pudo cargar el mapa.", 500);
+    if (error)
+      return fail(
+        `No se pudo cargar el mapa (${error.message || "error de conexión"}).`,
+        500,
+      );
 
     const missions = ((data || []) as Pick<
       MissionRow,
@@ -128,7 +132,11 @@ export async function handleSupabase(req: Request) {
       .select("id, sender, recipient, message, theme, stamp")
       .order("stamp", { ascending: false })
       .limit(100);
-    if (error) return fail("No se pudieron cargar las tarjetas navideñas.", 500);
+    if (error)
+      return fail(
+        `No se pudieron cargar las tarjetas navideñas (${error.message || "error de conexión"}).`,
+        500,
+      );
     return reply({
       mode: "supabase",
       cards: ((data || []) as CardRow[]).map((c) => ({
@@ -163,7 +171,11 @@ export async function handleSupabase(req: Request) {
       theme,
       stamp: now,
     });
-    if (error) return fail("No se pudo enviar la tarjeta. Intenta de nuevo.", 500);
+    if (error)
+      return fail(
+        `No se pudo enviar la tarjeta (${error.message || "intenta de nuevo"}).`,
+        500,
+      );
     return listCards();
   }
 

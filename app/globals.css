@@ -982,3 +982,12 @@ textarea::placeholder {
   text-decoration: none;
   font-size: 13px;
 }
+.blessing-mark b {
+  background: #2f2008e8;
+  color: #ffe394;
+  border: 1px solid #ffdc8988;
+  white-space: nowrap;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

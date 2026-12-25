@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import MapBoard, { type Mission, num, sector } from "./Map";
 import Admin, { api, type AccountInfo } from "./Admin";
-import Cards from "./Cards";
+import Cards, { type CardMessage } from "./Cards";
 import { House, Santa } from "./art";
 import { createClient } from "../lib/supabase/client";
 export default function Page() {
@@ -32,7 +32,9 @@ export default function Page() {
     [error, err] = useState(""),
     [toast, msg] = useState(""),
     [ready, ok] = useState(false),
-    [cardCount, setCardCount] = useState(0);
+    [cards, setCards] = useState<CardMessage[]>([]),
+    [selectedCard, setSelectedCard] = useState<CardMessage | null>(null),
+    [replyRecipient, setReplyRecipient] = useState("");
   const ding = useRef<HTMLAudioElement>(null),
     counter = useRef(0),
     dialog = useRef<HTMLDialogElement>(null);
@@ -75,15 +77,24 @@ export default function Page() {
       }
     }
   }
+  async function refreshCards() {
+    try {
+      const r = await api("cards");
+      setCards(r.cards || []);
+    } catch {
+      // Silencioso en carga inicial del mapa; el modal de Tarjetas muestra el detalle si hay error
+    }
+  }
   useEffect(() => {
     if (!localStorage.rutaDevice) localStorage.rutaDevice = crypto.randomUUID();
     name(localStorage.rutaName || "");
     sound(localStorage.rutaSound !== "off");
     refresh();
+    refreshCards();
     const sb = createClient();
     if (sb) {
       const channel = sb
-        .channel("missions-live")
+        .channel("missions-and-cards-live")
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "missions" },
@@ -91,9 +102,19 @@ export default function Page() {
             refresh();
           },
         )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "cards" },
+          () => {
+            refreshCards();
+          },
+        )
         .subscribe();
       const onVis = () => {
-        if (!document.hidden) refresh();
+        if (!document.hidden) {
+          refresh();
+          refreshCards();
+        }
       };
       document.addEventListener("visibilitychange", onVis);
       return () => {
@@ -102,7 +123,10 @@ export default function Page() {
       };
     }
     const t = setInterval(() => {
-      if (!document.hidden && !dialog.current?.open) refresh();
+      if (!document.hidden && !dialog.current?.open) {
+        refresh();
+        refreshCards();
+      }
     }, 7000);
     return () => clearInterval(t);
   }, []);
@@ -295,10 +319,13 @@ export default function Page() {
             aria-label="Tarjetas de Navidad"
             title="Tarjetas de Navidad en vivo"
             disabled={!!fly}
-            onClick={() => show("cards")}
+            onClick={() => {
+              setReplyRecipient("");
+              show("cards");
+            }}
           >
             <Mail />
-            <span>{cardCount > 0 ? `Tarjetas (${cardCount})` : "Tarjetas"}</span>
+            <span>{cards.length > 0 ? `Tarjetas (${cards.length})` : "Tarjetas"}</span>
           </button>
           <button
             aria-label="Administración"
@@ -320,7 +347,17 @@ export default function Page() {
           </button>
         </div>
       </header>
-      <MapBoard missions={missions} open={open} fly={fly} focus={0} />
+      <MapBoard
+        missions={missions}
+        cards={cards}
+        open={open}
+        openCard={(c) => {
+          setSelectedCard(c);
+          show("card-view");
+        }}
+        fly={fly}
+        focus={0}
+      />
       <audio preload="auto" ref={ding} src="/campana.wav" />
       {(toast || (!panel && error)) && (
         <div className="toast" role="status">
@@ -343,10 +380,46 @@ export default function Page() {
           {panel === "cards" && (
             <Cards
               defaultSender={team || account?.teamName || ""}
+              initialRecipient={replyRecipient}
               isAdmin={account?.role === "admin"}
               onSenderChange={(n) => name(n)}
-              onCountChange={setCardCount}
+              onCardsUpdated={(list) => setCards(list)}
+              onCardSent={() => {
+                if (on && ding.current) {
+                  ding.current.currentTime = 0;
+                  ding.current.play().catch(() => {});
+                }
+              }}
             />
+          )}
+          {panel === "card-view" && selectedCard && (
+            <>
+              <div className="eyebrow">
+                <Star fill="#ffdb71" /> Casita de Bendición
+              </div>
+              <div className="bigHouse lit">
+                <House n={1} lit taken={false} />
+              </div>
+              <h2>{selectedCard.sender}</h2>
+              <p style={{ color: "#ffdc89", fontWeight: 700 }}>
+                Para: {selectedCard.recipient}
+              </p>
+              <article className="xmas-card">
+                <p className="xmas-msg">“{selectedCard.message}”</p>
+              </article>
+              <button
+                className="primary wide"
+                onClick={() => {
+                  setReplyRecipient(selectedCard.sender);
+                  show("cards");
+                }}
+              >
+                <Mail /> Enviar una bendición a {selectedCard.sender}
+              </button>
+              <button className="quiet wide" onClick={close}>
+                Volver al mapa
+              </button>
+            </>
           )}
           {panel === "home" && (
             <>

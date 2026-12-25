@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { House, Pine, Santa } from "./art";
 import { Layers, Plus, Minus, LocateFixed, MapPin } from "lucide-react";
+import type { CardMessage } from "./Cards";
 export type Mission = {
   house: number;
   lit: number;
@@ -42,6 +43,29 @@ const spots = [
   [577, 346],
 ];
 const center = [600, 222];
+// Posiciones adicionales ilustrativas sobre Padre Las Casas para las Casitas de Bendición que se van sumando
+const blessingSpots: [number, number][] = [
+  [444, 159], [486, 132], [527, 106], [563, 134], [600, 152],
+  [407, 206], [449, 211], [492, 188], [536, 181], [583, 198],
+  [432, 267], [474, 255], [518, 241], [566, 266], [615, 212],
+  [453, 336], [501, 302], [543, 331], [591, 366], [634, 344],
+  [666, 196], [711, 199], [755, 207], [796, 256], [666, 249],
+  [719, 252], [768, 265], [618, 293], [671, 303], [723, 302],
+  [396, 178], [418, 126], [474, 92],  [595, 92],  [646, 118],
+  [392, 292], [411, 332], [480, 351], [556, 363], [673, 336],
+  [705, 169], [752, 169], [798, 212], [766, 315], [733, 336],
+  [625, 138], [534, 134], [476, 162],
+];
+function getBlessingSpot(index: number): [number, number] {
+  if (index < blessingSpots.length) return blessingSpots[index];
+  const extra = index - blessingSpots.length + 1;
+  const angle = extra * 2.39996;
+  const radius = 38 + Math.sqrt(extra) * 28;
+  return [
+    Math.max(380, Math.min(820, Math.round(center[0] + Math.cos(angle) * radius))),
+    Math.max(60, Math.min(375, Math.round(center[1] + Math.sin(angle) * radius * 0.65))),
+  ];
+}
 const trees = [
   [399, 155],
   [415, 133],
@@ -93,12 +117,16 @@ const trees = [
 const dist = (a: number, b: number) => Math.hypot(a, b);
 export default function MapBoard({
   missions,
+  cards = [],
   open,
+  openCard,
   fly,
   focus,
 }: {
   missions: Mission[];
+  cards?: CardMessage[];
   open: (n: number) => void;
+  openCard?: (c: CardMessage) => void;
   fly: number;
   focus: number;
 }) {
@@ -234,6 +262,27 @@ export default function MapBoard({
       >
         <div className="tiles">{tiles}</div>
         <div className="shade" />
+        {cards
+          .slice()
+          .reverse()
+          .map((c, idx) => {
+            const pt = getBlessingSpot(idx);
+            const shortName =
+              c.sender.length > 14 ? c.sender.slice(0, 13) + "…" : c.sender;
+            return (
+              <button
+                key={"card-" + c.id}
+                style={{ ...at(pt), width: s * 0.84 }}
+                className="mark lit blessing-mark"
+                aria-label={"Casita de bendición de " + c.sender}
+                title={c.sender + ": " + c.message}
+                onClick={() => openCard?.(c)}
+              >
+                <House n={(idx % 27) + 1} lit taken={false} />
+                <b>✦ {shortName}</b>
+              </button>
+            );
+          })}
         {!streets &&
           trees.map((p, i) => (
             <div
@@ -244,6 +293,27 @@ export default function MapBoard({
               <Pine />
             </div>
           ))}
+        {cards
+          .slice()
+          .reverse()
+          .map((c, idx) => {
+            const pt = getBlessingSpot(idx);
+            const shortName =
+              c.sender.length > 14 ? c.sender.slice(0, 13) + "…" : c.sender;
+            return (
+              <button
+                key={"card-" + c.id}
+                style={{ ...at(pt), width: s * 0.84 }}
+                className="mark lit blessing-mark"
+                aria-label={"Casita de bendición de " + c.sender}
+                title={c.sender + ": " + c.message}
+                onClick={() => openCard?.(c)}
+              >
+                <House n={(idx % 27) + 1} lit taken={false} />
+                <b>✦ {shortName}</b>
+              </button>
+            );
+          })}
         {!streets && (
           <svg className="route" width={W} height={H} aria-hidden="true">
             <path
@@ -321,6 +391,27 @@ export default function MapBoard({
             </button>
           );
         })}
+        {cards
+          .slice()
+          .reverse()
+          .map((c, idx) => {
+            const pt = getBlessingSpot(idx);
+            const shortName =
+              c.sender.length > 14 ? c.sender.slice(0, 13) + "…" : c.sender;
+            return (
+              <button
+                key={"card-" + c.id}
+                style={{ ...at(pt), width: s * 0.84 }}
+                className="mark lit blessing-mark"
+                aria-label={"Casita de bendición de " + c.sender}
+                title={c.sender + ": " + c.message}
+                onClick={() => openCard?.(c)}
+              >
+                <House n={(idx % 27) + 1} lit taken={false} />
+                <b>✦ {shortName}</b>
+              </button>
+            );
+          })}
         {!streets &&
           !fly &&
           area === 0 &&
